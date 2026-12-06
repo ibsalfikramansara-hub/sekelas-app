@@ -6,7 +6,6 @@
     {
       "id": 1,
       "username": "admin",
-      "password": "123456",
       "fullName": "Administrator ICT",
       "email": "admin@sekelas.sch.id",
       "role": "admin",
@@ -20,7 +19,6 @@
     {
       "id": 2,
       "username": "wali1",
-      "password": "123456",
       "fullName": "Mr. Ahmad Yuwafi",
       "email": "yuwafi@sekelas.sch.id",
       "role": "wali_kelas",
@@ -34,7 +32,6 @@
     {
       "id": 3,
       "username": "guru1",
-      "password": "123456",
       "fullName": "Ms. Wilda Ulfiyanti, S.Kom",
       "email": "wilda@sekelas.sch.id",
       "role": "guru_mapel",
@@ -48,7 +45,6 @@
     {
       "id": 4,
       "username": "pengurus1",
-      "password": "123456",
       "fullName": "KEISHA NISWATUN SUPRIYANTO",
       "email": "keisha@sekelas.sch.id",
       "role": "siswa",
@@ -62,7 +58,6 @@
     {
       "id": 5,
       "username": "sekretaris1",
-      "password": "123456",
       "fullName": "NABILA TSABITA PUTRI MUSTOFA",
       "email": "nabila@sekelas.sch.id",
       "role": "siswa",
@@ -76,7 +71,6 @@
     {
       "id": 6,
       "username": "bendahara1",
-      "password": "123456",
       "fullName": "HANNA AULIA",
       "email": "hanna@sekelas.sch.id",
       "role": "siswa",
@@ -90,7 +84,6 @@
     {
       "id": 7,
       "username": "siswa1",
-      "password": "123456",
       "fullName": "AHMAD AJRIEL IRFAN",
       "email": "ajriel@sekelas.sch.id",
       "role": "siswa",
@@ -104,7 +97,6 @@
     {
       "id": 8,
       "username": "siswa2",
-      "password": "123456",
       "fullName": "BRIAN ARVIN YUDA ALBAIHAQI",
       "email": "brian@sekelas.sch.id",
       "role": "siswa",
@@ -118,7 +110,6 @@
     {
       "id": 9,
       "username": "ortu1",
-      "password": "123456",
       "fullName": "Bpk. Irfan (Wali Ahmad Ajriel)",
       "email": "irfan.ortu@gmail.com",
       "role": "orang_tua",

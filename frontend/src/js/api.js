@@ -28,12 +28,13 @@ export const api = {
       headers.Authorization = `Bearer ${store.token}`;
     }
 
-    store.startLoading();
+    if (!options.silent) store.startLoading();
     try {
-      const res = await fetch(url, { ...options, headers });
+      const { silent, ...fetchOptions } = options;
+      const res = await fetch(url, { ...fetchOptions, headers });
 
       // Jika token expired / unauthorized, arahkan ke login
-      if (res.status === 401) {
+      if (res.status === 401 && endpoint !== '/auth/login') {
         store.clearAuth();
         window.location.hash = '#login';
         throw new ApiError('Sesi Anda telah berakhir, silakan login kembali.', 401);
@@ -58,13 +59,13 @@ export const api = {
       return data;
     } catch (err) {
       if (!(err instanceof ApiError)) {
-        store.error('Tidak dapat terhubung ke server. Pastikan backend sudah berjalan.');
+        if (!options.silent) store.error('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
         throw new ApiError('Network error', 0);
       }
-      store.error(err.message);
+      if (!options.silent) store.error(err.message);
       throw err;
     } finally {
-      store.stopLoading();
+      if (!options.silent) store.stopLoading();
     }
   },
 

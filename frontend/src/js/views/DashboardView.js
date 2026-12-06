@@ -5,7 +5,7 @@
  * Recent Activities dinamis, serta Pencarian Status Tugas langsung.
  */
 
-import { getUsersDb, getStudentsDb, getKasDb, getPoinDb, getTugasDb } from '../dataStore.js';
+import { getUsersDb, getStudentsDb, getKasDb, getPoinDb, getTugasDb, getAttendanceDb } from '../dataStore.js';
 
 const STAT_CONFIG = {
   admin: [
@@ -494,7 +494,7 @@ export function renderDashboardView(containerEl, storeRef, navigateFn) {
     const todayISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     let persenHadir = 97;
     try {
-      const attAll = JSON.parse(localStorage.getItem('sekelas_attendance_data') || '{}');
+      const attAll = getAttendanceDb();
       if (attAll[todayISO]) {
         const vals = Object.values(attAll[todayISO]);
         if (vals.length > 0) {

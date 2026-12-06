@@ -78,13 +78,6 @@
           <h1 class="text-3xl sm:text-4xl font-black text-slate-900 text-center mb-1 tracking-tight">SEKELAS</h1>
           <p class="text-xs font-semibold text-slate-400 text-center uppercase tracking-wider mb-3">Aplikasi Kelas Digital X.E-4</p>
           
-          <!-- Ikon Pintasan Role (Interaktif) -->
-          <div class="flex items-center justify-center gap-3 mb-2">
-            <button type="button" class="btn-demo-quick w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold shadow-xs hover:bg-emerald-50 hover:border-emerald-300 transition cursor-pointer" data-user="admin" data-role="admin" title="Masuk Cepat sebagai Admin">🛡️</button>
-            <button type="button" class="btn-demo-quick w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold shadow-xs hover:bg-emerald-50 hover:border-emerald-300 transition cursor-pointer" data-user="wali1" data-role="wali_kelas" title="Masuk Cepat sebagai Wali Kelas">👨‍🏫</button>
-            <button type="button" class="btn-demo-quick w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold shadow-xs hover:bg-emerald-50 hover:border-emerald-300 transition cursor-pointer" data-user="siswa1" data-role="siswa" title="Masuk Cepat sebagai Siswa">👨‍🎓</button>
-          </div>
-          
           <p class="text-xs text-slate-400 text-center mb-4">Masuk ke akun kelas anda</p>
 
           <form id="login-form" action="javascript:void(0);" class="space-y-3.5">
@@ -99,9 +92,9 @@
                 placeholder="Password" />
             </div>
             <div>
-              <select id="login-role" required
+              <select id="login-role"
                 class="w-full px-4 py-3 rounded-xl bg-slate-100 border-none text-slate-700 text-sm focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition">
-                <option value="">-- Pilih Role --</option>
+                <option value="">-- Pilih Role (opsional) --</option>
                 <option value="siswa">Siswa / Pengurus Kelas</option>
                 <option value="wali_kelas">Wali Kelas</option>
                 <option value="guru_mapel">Guru Mapel</option>
@@ -175,6 +168,11 @@
 
         <!-- User Profile & Logout di Bawah Sidebar (Persis Gambar) -->
         <div class="p-4 border-t border-white/10 bg-black/10">
+          <button id="btn-change-password"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-white/80 hover:bg-white/15 hover:text-white transition">
+            <span>🔑</span>
+            <span>Ubah Sandi</span>
+          </button>
           <button id="btn-logout"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-white/80 hover:bg-white/15 hover:text-white transition">
             <span>🚪</span>

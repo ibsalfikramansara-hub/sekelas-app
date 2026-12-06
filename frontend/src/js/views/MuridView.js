@@ -4,10 +4,7 @@
  * Sinkronisasi Struktur Organisasi Dinamis, Filter Gender/Jabatan, Pencarian, & Unduh CSV.
  */
 
-import { INITIAL_STUDENTS, getStudentsDb, saveStudentsDb, getUsersDb, saveUsersDb } from '../dataStore.js';
-
-// Ekspor STUDENTS_DATA untuk kompatibilitas modul lain
-export const STUDENTS_DATA = INITIAL_STUDENTS;
+import { getStudentsDb, saveStudentsDb } from '../dataStore.js';
 
 export function renderMuridView(containerEl, storeRef) {
   const user = storeRef.user || {};
@@ -456,22 +453,7 @@ export function renderMuridView(containerEl, storeRef) {
 
         saveStudentsDb(list);
 
-        // Sinkronkan jabatan ke akun pengguna jika ada
-        const jabatanReverseMap = {
-          'Anggota': 'anggota',
-          'Ketua Kelas': 'ketua_kelas',
-          'Sekretaris': 'sekretaris',
-          'Bendahara': 'bendahara',
-          'Seksi Kebersihan': 'seksi_kebersihan',
-          'Seksi Keamanan': 'seksi_keamanan',
-        };
-        const users = getUsersDb();
-        const matchedUser = users.find((u) => u.nis === nisn || u.fullName.toUpperCase() === name);
-        if (matchedUser && matchedUser.role === 'siswa') {
-          matchedUser.jabatanPengurus = jabatanReverseMap[jabatan] || 'anggota';
-          saveUsersDb(users);
-        }
-
+        // Jabatan pada akun pengguna disinkronkan otomatis oleh server
         modal.classList.add('hidden');
         renderContent();
       });

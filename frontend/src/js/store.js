@@ -87,10 +87,20 @@ export const store = {
       }[t.type] || typeConfig.info;
       div.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg min-w-[300px] border-l-4 ' +
         typeConfig.border + ' ' + typeConfig.bg + ' text-white text-sm font-medium animate-in slide-in-from-right-2 duration-300';
-      div.innerHTML = '<span class="text-xl">' + typeConfig.icon + '</span>' +
-        '<span class="flex-1">' + t.message + '</span>' +
-        '<button onclick="store.toasts = store.toasts.filter(x => x.id !== ' + t.id + '); store._renderToasts();" ' +
-        'class="text-xs opacity-70 hover:opacity-100">&times;</button>';
+      const icon = document.createElement('span');
+      icon.className = 'text-xl';
+      icon.textContent = typeConfig.icon;
+      const msg = document.createElement('span');
+      msg.className = 'flex-1';
+      msg.textContent = String(t.message);
+      const close = document.createElement('button');
+      close.className = 'text-xs opacity-70 hover:opacity-100 pointer-events-auto';
+      close.innerHTML = '&times;';
+      close.addEventListener('click', () => {
+        this.toasts = this.toasts.filter((x) => x.id !== t.id);
+        this._renderToasts();
+      });
+      div.append(icon, msg, close);
       container.appendChild(div);
     });
   },

@@ -61,14 +61,7 @@ export function renderUserView(containerEl, storeRef) {
   let filterRole = 'all';
   let filterStatus = 'all';
 
-  const syncWithBackend = async (updatedUsers) => {
-    saveUsersDb(updatedUsers);
-    try {
-      await api.post('/users/sync', { users: updatedUsers });
-    } catch (e) {
-      // Tetap tersimpan di localStorage jika mode offline
-    }
-  };
+  const syncWithBackend = (updatedUsers) => saveUsersDb(updatedUsers);
 
   // Sinkronkan jabatan pengurus ke daftar siswa jika akun ber-role siswa
   const syncStudentJabatan = (userObj) => {
@@ -411,7 +404,7 @@ export function renderUserView(containerEl, storeRef) {
 
               <div id="password-field-wrapper">
                 <label class="block text-xs font-bold text-slate-700 mb-1">Password Awal *</label>
-                <input id="user-form-password" type="text" value="123456" required placeholder="Minimal 4 karakter" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 text-xs font-mono font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#5443E8]" />
+                <input id="user-form-password" type="text" value="" required minlength="6" autocomplete="off" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 text-xs font-mono font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#5443E8]" />
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -484,7 +477,7 @@ export function renderUserView(containerEl, storeRef) {
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru *</label>
-                <input id="reset-new-password" type="text" required minlength="4" value="123456" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 text-sm font-mono font-black text-center text-indigo-700 outline-none focus:ring-2 focus:ring-[#5443E8]" />
+                <input id="reset-new-password" type="text" required minlength="6" value="" autocomplete="off" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 text-sm font-mono font-black text-center text-indigo-700 outline-none focus:ring-2 focus:ring-[#5443E8]" />
               </div>
               <div class="pt-2 flex gap-2">
                 <button type="button" id="btn-cancel-reset-modal" class="flex-1 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-xs font-bold">Batal</button>
@@ -584,7 +577,7 @@ export function renderUserView(containerEl, storeRef) {
         document.getElementById('user-form-username').value = '';
         document.getElementById('user-form-email').value = '';
         document.getElementById('user-form-fullname').value = '';
-        document.getElementById('user-form-password').value = '123456';
+        document.getElementById('user-form-password').value = '';
         document.getElementById('user-form-password').required = true;
         passWrapper.classList.remove('hidden');
         document.getElementById('user-form-role').value = 'siswa';
@@ -685,8 +678,8 @@ export function renderUserView(containerEl, storeRef) {
           syncWithBackend(users);
           storeRef.success(`Data akun @${target.username} berhasil diperbarui.`);
         } else {
-          if (!password || password.length < 4) {
-            storeRef.error('Password awal minimal terdiri dari 4 karakter.');
+          if (!password || password.length < 6) {
+            storeRef.error('Password awal minimal terdiri dari 6 karakter.');
             return;
           }
           const newUser = {
@@ -724,7 +717,7 @@ export function renderUserView(containerEl, storeRef) {
         if (!u) return;
         document.getElementById('reset-user-id').value = String(u.id);
         document.getElementById('reset-user-label').textContent = `${u.fullName} (@${u.username})`;
-        document.getElementById('reset-new-password').value = '123456';
+        document.getElementById('reset-new-password').value = '';
         modalReset.classList.remove('hidden');
       });
     });
@@ -739,8 +732,8 @@ export function renderUserView(containerEl, storeRef) {
         e.preventDefault();
         const id = Number(document.getElementById('reset-user-id').value);
         const newPass = document.getElementById('reset-new-password').value.trim();
-        if (newPass.length < 4) {
-          storeRef.error('Password baru minimal 4 karakter.');
+        if (newPass.length < 6) {
+          storeRef.error('Password baru minimal 6 karakter.');
           return;
         }
         const target = users.find((x) => x.id === id);

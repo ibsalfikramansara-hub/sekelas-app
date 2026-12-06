@@ -57,18 +57,12 @@ docker compose up --build
 
 ---
 
-## 🔐 Contoh Akun Demo
+## 🔐 Akun & Keamanan
 
-| Akun | Username | Password | Role di Dropdown |
-| :--- | :--- | :--- | :--- |
-| **Siswa Biasa** | `siswa1` | `123456` | Siswa / Pengurus Kelas |
-| **Ketua Kelas** | `pengurus1` | `123456` | Siswa / Pengurus Kelas |
-| **Bendahara** | `bendahara1` | `123456` | Siswa / Pengurus Kelas |
-| **Sekretaris** | `sekretaris1`| `123456` | Siswa / Pengurus Kelas |
-| **Wali Kelas** | `wali1` | `123456` | Wali Kelas |
-| **Guru Mapel** | `guru1` | `123456` | Guru Mapel |
-| **Orang Tua** | `ortu1` | `123456` | Orang Tua Siswa |
-| **Administrator** | `admin` | `123456` | Administrator |
+- Sandi disimpan sebagai hash scrypt di server; sesi memakai token bertanda tangan (HMAC). Hak akses diperiksa di server.
+- **Lokal** (`node server-portable.js`): akun contoh (`admin`, `wali1`, `guru1`, `pengurus1`, `sekretaris1`, `bendahara1`, `siswa1`, `siswa2`, `ortu1`) memakai sandi pengembangan yang tertulis di `server/app.js`. Hanya aktif di luar produksi.
+- **Produksi (Vercel)**: atur environment variable `AUTH_SECRET`, `ADMIN_PASSWORD`, (opsional) `SEED_PASSWORD`, serta pasang Upstash Redis. Lihat `.env.example`.
+- Ubah sandi sendiri lewat tombol **Ubah Sandi** di sidebar; Admin dapat mereset sandi pengguna di menu Manajemen User.
 
 ---
 
