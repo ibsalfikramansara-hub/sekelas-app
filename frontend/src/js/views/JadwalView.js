@@ -6,7 +6,7 @@
  * - Admin & Wali Kelas dapat menambah/menghapus sesi jadwal pelajaran
  */
 
-import { getPoinDb, savePoinDb } from '../dataStore.js';
+import { getPoinDb, savePoinDb, getJadwalDb, saveJadwalDb, getPiketDb, savePiketDb } from '../dataStore.js';
 
 export const DEFAULT_JADWAL_PELAJARAN = {
   Senin: [
@@ -75,31 +75,30 @@ export function renderJadwalView(containerEl, storeRef) {
   }
 
   const getJadwalMapelDb = () => {
-    try {
-      const saved = localStorage.getItem('sekelas_jadwal_mapel');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    localStorage.setItem('sekelas_jadwal_mapel', JSON.stringify(DEFAULT_JADWAL_PELAJARAN));
+    const saved = getJadwalDb();
+    if (saved && Object.keys(saved).length > 0) return saved;
     return JSON.parse(JSON.stringify(DEFAULT_JADWAL_PELAJARAN));
   };
 
   const saveJadwalMapelDb = (data) => {
-    localStorage.setItem('sekelas_jadwal_mapel', JSON.stringify(data));
+    saveJadwalDb(data);
   };
 
-  let piketDone = {};
-  try {
-    piketDone = JSON.parse(localStorage.getItem('sekelas_piket_status') || '{}');
-  } catch (e) {
-    piketDone = {};
-  }
+  let piketDone = getPiketDb();
+  // Centang piket berlaku per minggu (kunci diawali tanggal Senin minggu berjalan), tidak permanen.
+  const weekKey = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  })();
 
   const render = () => {
+    piketDone = getPiketDb();
     const jadwalDb = getJadwalMapelDb();
     const listMapelHari = jadwalDb[selectedDay] || [];
     const listPiketHari = JADWAL_PIKET[selectedDay] || [];
 
-    const totalDonePiket = listPiketHari.filter((nama) => !!piketDone[`${selectedDay}_${nama}`]).length;
+    const totalDonePiket = listPiketHari.filter((nama) => !!piketDone[`${weekKey}|${selectedDay}_${nama}`]).length;
 
     const badgeColorMap = {
       purple: 'bg-purple-50 text-[#8E54E9] border-purple-200',
@@ -281,7 +280,7 @@ export function renderJadwalView(containerEl, storeRef) {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               ${listPiketHari
                 .map((nama) => {
-                  const key = `${selectedDay}_${nama}`;
+                  const key = `${weekKey}|${selectedDay}_${nama}`;
                   const isChecked = !!piketDone[key];
                   return `
                   <div class="p-4 rounded-2xl border ${
@@ -409,7 +408,7 @@ export function renderJadwalView(containerEl, storeRef) {
         } else {
           delete piketDone[key];
         }
-        localStorage.setItem('sekelas_piket_status', JSON.stringify(piketDone));
+        savePiketDb(piketDone);
         render();
       });
     });

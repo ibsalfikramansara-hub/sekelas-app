@@ -6,7 +6,8 @@
  * - Orang Tua: Monitoring Progres Tugas & Nilai Anak (Read-Only)
  */
 
-import { getTugasDb, saveTugasDb } from '../dataStore.js';
+import { getTugasDb, saveTugasDb, setTugasFromServer } from '../dataStore.js';
+import { api } from '../api.js';
 
 export function renderTugasView(containerEl, storeRef) {
   const user = storeRef.user || {};
@@ -21,13 +22,21 @@ export function renderTugasView(containerEl, storeRef) {
     let tugasList = getTugasDb();
 
     const totalTugas = tugasList.length;
-    const terkumpul = tugasList.filter((t) => t.status === 'terkumpul' || t.status === 'dinilai').length;
-    const belumKumpul = tugasList.filter((t) => t.status === 'belum_kumpul').length;
-    const sudahDinilai = tugasList.filter((t) => t.nilai !== null);
+    const allSubs = tugasList.flatMap((t) => t.submissions || []);
+    const terkumpul = isGuru
+      ? allSubs.length
+      : tugasList.filter((t) => t.status === 'terkumpul' || t.status === 'dinilai').length;
+    const belumKumpul = isGuru
+      ? allSubs.filter((s) => s.nilai === null || s.nilai === undefined).length
+      : tugasList.filter((t) => t.status === 'belum_kumpul').length;
+    const sudahDinilai = isGuru
+      ? allSubs.filter((s) => s.nilai !== null && s.nilai !== undefined)
+      : tugasList.filter((t) => t.nilai !== null && t.nilai !== undefined);
+    const unitLabel = isGuru ? 'Pengumpulan' : 'Tugas';
     const avgNilai =
       sudahDinilai.length > 0
         ? (sudahDinilai.reduce((acc, c) => acc + Number(c.nilai), 0) / sudahDinilai.length).toFixed(1)
-        : '95.0';
+        : '-';
 
     const filtered = tugasList.filter((t) => {
       const matchSearch =
@@ -36,9 +45,14 @@ export function renderTugasView(containerEl, storeRef) {
         (t.guru || '').toLowerCase().includes(searchQuery.toLowerCase());
 
       let matchFilter = true;
-      if (filterStatus === 'belum_kumpul') matchFilter = t.status === 'belum_kumpul';
+      const subs = t.submissions || [];
+      if (isGuru) {
+        if (filterStatus === 'belum_kumpul') matchFilter = subs.length === 0;
+        else if (filterStatus === 'siap_nilai') matchFilter = subs.length > 0;
+        else if (filterStatus === 'dinilai') matchFilter = subs.some((s) => s.nilai !== null && s.nilai !== undefined);
+      } else if (filterStatus === 'belum_kumpul') matchFilter = t.status === 'belum_kumpul';
       else if (filterStatus === 'siap_nilai') matchFilter = t.status === 'terkumpul' || t.status === 'dinilai';
-      else if (filterStatus === 'dinilai') matchFilter = t.nilai !== null;
+      else if (filterStatus === 'dinilai') matchFilter = t.nilai !== null && t.nilai !== undefined;
 
       return matchSearch && matchFilter;
     });
@@ -89,16 +103,16 @@ export function renderTugasView(containerEl, storeRef) {
               <span class="text-xs font-bold uppercase tracking-wider text-white/80">Sudah Terkumpul</span>
               <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-lg shadow-inner">📥</div>
             </div>
-            <div class="text-3xl lg:text-4xl font-black tracking-tight">${terkumpul} Tugas</div>
+            <div class="text-3xl lg:text-4xl font-black tracking-tight">${terkumpul} ${unitLabel}</div>
             <div class="text-[11px] font-semibold text-white/80 mt-1">${sudahDinilai.length} Sudah Dinilai Guru</div>
           </div>
 
           <div class="rounded-3xl p-6 text-white bg-gradient-to-br from-[#FF5E62] to-[#FF9966] shadow-glow-coral relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
             <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-bold uppercase tracking-wider text-white/80">Belum Dikumpulkan</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-white/80">${isGuru ? 'Menunggu Nilai' : 'Belum Dikumpulkan'}</span>
               <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-lg shadow-inner">⏳</div>
             </div>
-            <div class="text-3xl lg:text-4xl font-black tracking-tight">${belumKumpul} Tugas</div>
+            <div class="text-3xl lg:text-4xl font-black tracking-tight">${belumKumpul} ${isGuru ? 'Pengumpulan' : 'Tugas'}</div>
             <div class="text-[11px] font-semibold text-white/80 mt-1">Perlu segera diselesaikan</div>
           </div>
 
@@ -183,6 +197,24 @@ export function renderTugasView(containerEl, storeRef) {
                       : ''
                   }
 
+                  ${
+                    isGuru && (t.submissions || []).length > 0
+                      ? `
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-2 max-w-2xl">
+                      <div class="font-bold text-slate-700">📎 Pengumpulan Siswa (${t.submissions.length})</div>
+                      ${t.submissions
+                        .map(
+                          (sub) => `<div class="pt-1.5 border-t border-slate-200 first:border-0 first:pt-0">
+                            <div class="font-semibold text-slate-800">${sub.student} <span class="text-slate-400 font-normal">• ${sub.submittedAt || ''}</span> ${sub.nilai !== null && sub.nilai !== undefined ? '<span class="text-emerald-600 font-black">• Nilai ' + sub.nilai + '</span>' : '<span class="text-amber-600 font-bold">• Belum dinilai</span>'}</div>
+                            <div class="text-indigo-600 font-mono text-[11px] break-all">${sub.link || ''}</div>
+                            <div class="text-slate-600">${sub.catatan || ''}</div>
+                          </div>`
+                        )
+                        .join('')}
+                    </div>`
+                      : ''
+                  }
+
                   <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-400">
                     <span class="flex items-center gap-1 font-mono">
                       <span>⏰</span> Deadline: ${(t.deadline || '').replace('T', ' ')}
@@ -197,7 +229,9 @@ export function renderTugasView(containerEl, storeRef) {
                 <div class="flex flex-col sm:items-end justify-between gap-3 min-w-[180px] pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                   <div>
                     ${
-                      t.nilai !== null
+                      isGuru
+                        ? `<span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-50 text-[#0072ff] border border-sky-200 inline-block">${(t.submissions || []).length} terkumpul • ${(t.submissions || []).filter((x) => x.nilai !== null && x.nilai !== undefined).length} dinilai</span>`
+                        : t.nilai !== null && t.nilai !== undefined
                         ? `
                       <div class="sm:text-right">
                         <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Sudah Dinilai</span>
@@ -236,10 +270,10 @@ export function renderTugasView(containerEl, storeRef) {
                     }
 
                     ${
-                      isSiswa
+                      isSiswa && (t.nilai === null || t.nilai === undefined)
                         ? `
                       <button class="btn-submit-tugas px-4 py-2 rounded-xl bg-[#5443E8] hover:bg-[#4433D6] text-white text-xs font-extrabold shadow-md shadow-indigo-600/30 transition" data-id="${t.id}">
-                        ${t.status === 'terkumpul' || t.nilai !== null ? '📤 Kirim Revisi' : '📤 Kumpulkan Jawaban'}
+                        ${t.status === 'terkumpul' ? '📤 Kirim Revisi' : '📤 Kumpulkan Jawaban'}
                       </button>
                     `
                         : ''
@@ -338,6 +372,10 @@ export function renderTugasView(containerEl, storeRef) {
             <form id="form-grade-tugas" class="mt-4 space-y-4">
               <input type="hidden" id="modal-grade-id" />
               <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Siswa *</label>
+                <select id="modal-grade-student" required class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 text-xs font-bold outline-none focus:ring-2 focus:ring-[#5443E8]"></select>
+              </div>
+              <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Nilai Evaluasi (0 - 100) *</label>
                 <input id="modal-grade-val" type="number" min="0" max="100" required placeholder="95" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 text-lg font-black text-center text-indigo-600 outline-none focus:ring-2 focus:ring-[#5443E8]">
               </div>
@@ -381,11 +419,22 @@ export function renderTugasView(containerEl, storeRef) {
 
     // Export CSV
     document.getElementById('btn-export-tugas')?.addEventListener('click', () => {
-      const headers = ['ID,Mata Pelajaran,Guru,Judul Tugas,Deadline,Status,Nilai,Catatan Siswa'];
-      const rows = tugasList.map(
-        (t) =>
-          `"${t.id}","${t.mapel}","${t.guru}","${t.judul}","${t.deadline}","${t.status}","${t.nilai ?? '-'}","${(t.catatanSiswa || '').replace(/"/g, '""')}"`
-      );
+      const headers = ['ID,Mata Pelajaran,Guru,Judul Tugas,Deadline,Siswa,Status,Nilai,Catatan Siswa'];
+      const q = (v) => {
+        let x = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; // cegah formula injection di Excel
+        return '"' + x.replace(/"/g, '""') + '"';
+      };
+      const rows = tugasList.flatMap((t) => {
+        if (isGuru) {
+          const subs = t.submissions || [];
+          if (subs.length === 0) return [[t.id, t.mapel, t.guru, t.judul, t.deadline, '-', 'belum_ada_pengumpulan', '-', ''].map(q).join(',')];
+          return subs.map((x) =>
+            [t.id, t.mapel, t.guru, t.judul, t.deadline, x.student, x.nilai !== null && x.nilai !== undefined ? 'dinilai' : 'terkumpul', x.nilai ?? '-', `${x.link} — ${x.catatan}`].map(q).join(',')
+          );
+        }
+        return [[t.id, t.mapel, t.guru, t.judul, t.deadline, t.submittedBy || user.fullName || '-', t.status, t.nilai ?? '-', t.catatanSiswa || ''].map(q).join(',')];
+      });
       const csv = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n');
       const link = document.createElement('a');
       link.setAttribute('href', encodeURI(csv));
@@ -430,6 +479,8 @@ export function renderTugasView(containerEl, storeRef) {
     containerEl.querySelectorAll('.btn-delete-tugas').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = Number(btn.getAttribute('data-id'));
+        const target = tugasList.find((x) => x.id === id);
+        if (!window.confirm(`Hapus tugas "${target ? target.judul : ''}" beserta seluruh pengumpulan siswa? Tindakan ini tidak dapat dibatalkan.`)) return;
         tugasList = tugasList.filter((x) => x.id !== id);
         saveTugasDb(tugasList);
         storeRef.info('Tugas telah dihapus.');
@@ -470,12 +521,7 @@ export function renderTugasView(containerEl, storeRef) {
             deskripsi,
             deadline,
             poinMaksimal: poin,
-            status: 'belum_kumpul',
-            nilai: null,
-            catatanSiswa: '',
-            catatanGuru: '',
-            submittedBy: '',
-            submittedAt: null,
+            submissions: [],
           });
           storeRef.success(`Tugas baru "${judul}" berhasil dipublikasikan ke kelas X.E-4!`);
         }
@@ -511,24 +557,20 @@ export function renderTugasView(containerEl, storeRef) {
     });
 
     if (formSubmit) {
-      formSubmit.addEventListener('submit', (e) => {
+      formSubmit.addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = Number(document.getElementById('modal-submit-id').value);
         const link = document.getElementById('modal-submit-link').value.trim();
         const catatan = document.getElementById('modal-submit-catatan').value.trim();
-
-        const target = tugasList.find((t) => t.id === id);
-        if (target) {
-          target.status = 'terkumpul';
-          target.catatanSiswa = `${link} — ${catatan}`;
-          target.submittedBy = user.fullName || user.username || 'Siswa';
-          target.submittedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
-          saveTugasDb(tugasList);
-          storeRef.success(`Jawaban untuk tugas "${target.judul}" berhasil dikirim!`);
+        try {
+          const res = await api.post(`/tugas/${id}/submit`, { link, catatan });
+          setTugasFromServer(res.data.rev, res.data.data);
+          storeRef.success('Jawaban tugas berhasil dikirim!');
+          modalSubmit?.classList.add('hidden');
+          render();
+        } catch (err) {
+          // pesan kesalahan ditampilkan oleh api.js
         }
-
-        modalSubmit?.classList.add('hidden');
-        render();
       });
     }
 
@@ -540,9 +582,27 @@ export function renderTugasView(containerEl, storeRef) {
       btn.addEventListener('click', () => {
         const id = Number(btn.getAttribute('data-id'));
         const t = tugasList.find((x) => x.id === id);
+        const subs = (t && t.submissions) || [];
+        if (subs.length === 0) {
+          storeRef.info('Belum ada siswa yang mengumpulkan tugas ini.');
+          return;
+        }
         document.getElementById('modal-grade-id').value = String(id);
-        document.getElementById('modal-grade-val').value = t?.nilai !== null ? t.nilai : 90;
-        document.getElementById('modal-grade-feedback').value = t?.catatanGuru || 'Kerja bagus, pertahankan!';
+        const sel = document.getElementById('modal-grade-student');
+        sel.innerHTML = '';
+        subs.forEach((sub) => {
+          const opt = document.createElement('option');
+          opt.value = sub.username;
+          opt.textContent = sub.student + (sub.nilai !== null && sub.nilai !== undefined ? ` (nilai ${sub.nilai})` : ' (belum dinilai)');
+          sel.appendChild(opt);
+        });
+        const fill = () => {
+          const sub = subs.find((x) => x.username === sel.value) || {};
+          document.getElementById('modal-grade-val').value = sub.nilai !== null && sub.nilai !== undefined ? sub.nilai : 90;
+          document.getElementById('modal-grade-feedback').value = sub.catatanGuru || '';
+        };
+        sel.onchange = fill;
+        fill();
         modalGrade?.classList.remove('hidden');
       });
     });
@@ -552,28 +612,26 @@ export function renderTugasView(containerEl, storeRef) {
     });
 
     if (formGrade) {
-      formGrade.addEventListener('submit', (e) => {
+      formGrade.addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = Number(document.getElementById('modal-grade-id').value);
         const score = Number(document.getElementById('modal-grade-val').value);
         const feedback = document.getElementById('modal-grade-feedback').value.trim();
+        const username = document.getElementById('modal-grade-student').value;
 
-        if (score < 0 || score > 100) {
+        if (!(score >= 0 && score <= 100)) {
           storeRef.error('Nilai harus berada pada rentang 0 hingga 100.');
           return;
         }
-
-        const target = tugasList.find((t) => t.id === id);
-        if (target) {
-          target.nilai = score;
-          target.catatanGuru = feedback;
-          target.status = 'dinilai';
-          saveTugasDb(tugasList);
-          storeRef.success(`Nilai ${score} berhasil disimpan untuk tugas "${target.judul}".`);
+        try {
+          const res = await api.post(`/tugas/${id}/grade`, { username, nilai: score, catatanGuru: feedback });
+          setTugasFromServer(res.data.rev, res.data.data);
+          storeRef.success(`Nilai ${score} berhasil disimpan.`);
+          modalGrade?.classList.add('hidden');
+          render();
+        } catch (err) {
+          // pesan kesalahan ditampilkan oleh api.js
         }
-
-        modalGrade?.classList.add('hidden');
-        render();
       });
     }
   };

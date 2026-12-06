@@ -4,7 +4,6 @@
  */
 
 import { store } from './store.js';
-import { getUsersDb } from './dataStore.js';
 import { renderNavbar } from './components/Navbar.js';
 import { renderSidebar } from './components/Sidebar.js';
 import { renderLoginView } from './views/LoginView.js';
@@ -109,27 +108,6 @@ export function initRouter() {
     let path = getCurrentPath();
     let isAuth = Boolean(store.isAuthenticated && store.user);
 
-    // Sinkronkan status aktif & role terkini dari database user lokal
-    if (isAuth && store.user) {
-      const usersDb = getUsersDb();
-      const freshUser = usersDb.find(
-        (u) => u.username.toLowerCase() === String(store.user.username || '').toLowerCase()
-      );
-      if (freshUser) {
-        if (freshUser.isActive === false) {
-          store.clearAuth();
-          store.error('Sesi dihentikan: Akun Anda telah dinonaktifkan oleh Administrator.');
-          isAuth = false;
-        } else {
-          // Perbarui data role/jabatan jika baru saja diubah oleh Admin
-          store.user.fullName = freshUser.fullName;
-          store.user.role = freshUser.role;
-          store.user.jabatanPengurus = freshUser.jabatanPengurus || 'anggota';
-          store.user.parentOfName = freshUser.parentOfName || null;
-        }
-      }
-    }
-
     // Jika belum login dan bukan di #login -> arahkan ke #login
     if (!isAuth && path !== '#login') {
       sidebarRenderedKey = null;
@@ -207,6 +185,9 @@ export function initRouter() {
 
   activeRenderFn = render;
   window.addEventListener('hashchange', render);
+  window.addEventListener('sekelas:state-changed', () => {
+    if (store.isAuthenticated && store.user && window.location.hash !== '#login') render();
+  });
 
   // Langsung jalankan render saat inisialisasi router
   render();

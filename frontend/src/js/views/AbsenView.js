@@ -4,7 +4,7 @@
  * Filter Status Kehadiran, Pencarian Nama Siswa, Highlight Anak untuk Orang Tua, & Unduh Rekap CSV.
  */
 
-import { getStudentsDb } from '../dataStore.js';
+import { getStudentsDb, getAttendanceDb, saveAttendanceDb } from '../dataStore.js';
 
 export function renderAbsenView(containerEl, storeRef) {
   const user = storeRef.user || {};
@@ -25,29 +25,29 @@ export function renderAbsenView(containerEl, storeRef) {
   let searchQuery = '';
   let filterStatus = 'all';
 
-  let allAttendance = {};
-  try {
-    allAttendance = JSON.parse(localStorage.getItem('sekelas_attendance_data') || '{}');
-  } catch (e) {
-    allAttendance = {};
-  }
+  let allAttendance = getAttendanceDb();
+  // Tanggal yang belum pernah dicatat hanya ditampilkan default-nya; baru disimpan saat petugas mengubah.
+  const drafts = {};
 
-  const saveAttendance = () => {
-    localStorage.setItem('sekelas_attendance_data', JSON.stringify(allAttendance));
-  };
+  const saveAttendance = () => saveAttendanceDb(allAttendance);
 
   const getDayAttendance = (students) => {
-    if (!allAttendance[selectedDate]) {
-      allAttendance[selectedDate] = {};
+    if (allAttendance[selectedDate]) return allAttendance[selectedDate];
+    if (!drafts[selectedDate]) {
+      drafts[selectedDate] = {};
       students.forEach((s) => {
-        allAttendance[selectedDate][s.nisn] = 'H';
+        drafts[selectedDate][s.nisn] = 'H';
       });
-      saveAttendance();
     }
-    return allAttendance[selectedDate];
+    return drafts[selectedDate];
+  };
+
+  const commitDay = () => {
+    if (!allAttendance[selectedDate]) allAttendance[selectedDate] = { ...(drafts[selectedDate] || {}) };
   };
 
   const render = () => {
+    allAttendance = getAttendanceDb();
     const students = getStudentsDb();
     const currentAtt = getDayAttendance(students);
 
@@ -301,6 +301,7 @@ export function renderAbsenView(containerEl, storeRef) {
 
     // Listener Semua Hadir
     document.getElementById('btn-all-hadir')?.addEventListener('click', () => {
+      commitDay();
       students.forEach((s) => {
         allAttendance[selectedDate][s.nisn] = 'H';
       });
@@ -314,6 +315,7 @@ export function renderAbsenView(containerEl, storeRef) {
       btn.addEventListener('click', () => {
         const nisn = btn.getAttribute('data-nisn');
         const val = btn.getAttribute('data-val');
+        commitDay();
         allAttendance[selectedDate][nisn] = val;
         saveAttendance();
         render();
